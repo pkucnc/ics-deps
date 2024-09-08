@@ -1,0 +1,20 @@
+name: Build and Publish to Gitea Repo
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 
+      - name: Install dependencies
+        run: sed -i 's@//.*archive.ubuntu.com@//mirrors.pku.edu.cn@g' /etc/apt/sources.list && apt update && apt install equivs curl -y
+      - name: Build ics-deps
+        run: equivs-build ics-deps.cfg
+      - name: Upload Tarball
+        run: curl --user gitea:${{ secrets.JFROG_BEARER_TOKEN }} --upload-file ${{ github.workspace }}/ics-deps_*_all.deb https://code.lcpu.dev/api/packages/lcpu/debian/pool/noble/main/upload
